@@ -1,0 +1,818 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artist Grid Studio | Master Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+        
+        :root {
+            --bg-base: #050508;
+            --glass-bg: rgba(20, 20, 28, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-color: #9333ea; /* Purple 600 */
+            --accent-glow: rgba(147, 51, 234, 0.5);
+            --spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --smooth: cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: #f8fafc;
+            margin: 0;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* --- Cinematic Liquid Background --- */
+        .ambient-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background: radial-gradient(circle at 50% 0%, #170f2e 0%, var(--bg-base) 70%);
+            overflow: hidden;
+        }
+        
+        .liquid-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.6;
+            animation: liquidDrift 30s infinite alternate ease-in-out;
+            pointer-events: none;
+        }
+        .orb-primary { width: 55vw; height: 55vw; background: #4c1d95; top: -20%; left: -10%; }
+        .orb-secondary { width: 45vw; height: 45vw; background: #0f172a; bottom: -10%; right: -5%; animation-delay: -15s; }
+        .orb-tertiary { width: 35vw; height: 35vw; background: #312e81; top: 40%; left: 40%; animation-delay: -7s; }
+
+        @keyframes liquidDrift {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate(5%, 10%) scale(1.1) rotate(10deg); }
+            100% { transform: translate(-5%, 5%) scale(0.95) rotate(-5deg); }
+        }
+
+        /* Fine Noise Texture */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        /* --- Premium Scrollbar --- */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+        /* --- Glass UI Architecture --- */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- Form Elements --- */
+        /* Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5), 0 0 20px var(--accent-glow);
+            cursor: pointer;
+            transition: transform 0.3s var(--spring);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.35); }
+
+        /* Color Picker */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 100%;
+            height: 38px;
+            border-radius: 10px;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+            transition: transform 0.2s ease;
+        }
+        input[type="color"]:hover { transform: scale(1.02); }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* Dropdown */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2em;
+        }
+        select option, select optgroup { background: #12121a; color: #fff; }
+
+        /* Perfected CSS Toggle Switches */
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            cursor: pointer;
+        }
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 9999px;
+            transition: background-color 0.3s var(--smooth);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .toggle-knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            background-color: white;
+            border-radius: 50%;
+            transition: transform 0.4s var(--spring);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        input[type="checkbox"]:checked + .toggle-switch {
+            background-color: var(--accent-color);
+            border-color: transparent;
+        }
+        input[type="checkbox"]:checked + .toggle-switch .toggle-knob {
+            transform: translateX(20px);
+        }
+
+        /* --- Animations --- */
+        .stagger-1 { animation: slideIn 0.6s var(--smooth) 0.1s both; }
+        .stagger-2 { animation: slideIn 0.6s var(--smooth) 0.2s both; }
+        .stagger-3 { animation: slideIn 0.6s var(--smooth) 0.3s both; }
+        .stagger-4 { animation: slideIn 0.6s var(--smooth) 0.4s both; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #gridCanvas {
+            transition: opacity 0.8s ease-out, transform 0.8s var(--spring);
+        }
+        
+        .font-mono-nums { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="h-screen flex flex-col md:flex-row text-sm">
+
+    <!-- Ambient Background -->
+    <div class="ambient-canvas">
+        <div class="liquid-orb orb-primary"></div>
+        <div class="liquid-orb orb-secondary"></div>
+        <div class="liquid-orb orb-tertiary"></div>
+    </div>
+    <div class="noise-overlay"></div>
+
+    <!-- Sidebar / Blueprint Console -->
+    <aside class="w-full md:w-[400px] glass-panel border-r border-white/5 flex flex-col z-20 h-full relative overflow-hidden">
+        
+        <!-- Header -->
+        <div class="p-6 border-b border-white/5 sticky top-0 z-10 glass-panel flex items-center justify-between shadow-xl">
+            <div class="flex items-center gap-4">
+                <div class="bg-gradient-to-br from-purple-600 to-indigo-600 p-2.5 rounded-xl shadow-[0_0_20px_rgba(147,51,234,0.3)]">
+                    <i data-lucide="crosshair" class="text-white w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white leading-tight">Grid Studio</h1>
+                    <p class="text-[10px] text-purple-400 font-bold tracking-[0.25em] uppercase">Master Edition</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-6 space-y-8 flex-1 overflow-y-auto">
+            
+            <!-- 1. Source Media (Stagger 1) -->
+            <section class="space-y-4 stagger-1">
+                <h2 class="text-[11px] font-bold text-white/50 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="image" class="w-4 h-4"></i> Optics & Source
+                </h2>
+                
+                <label for="imageInput" class="flex flex-col items-center justify-center w-full h-36 border border-dashed border-white/20 rounded-2xl cursor-pointer bg-black/20 hover:bg-black/40 transition-all duration-300 group relative overflow-hidden">
+                    <div id="uploadPlaceholder" class="flex flex-col items-center justify-center pt-5 pb-6 pointer-events-none transition-transform duration-500 group-hover:scale-105">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-white/40 mb-3 group-hover:text-purple-400 transition-colors duration-300"></i>
+                        <p class="text-sm text-white/90 font-medium">Select Reference Image</p>
+                        <p class="text-[11px] text-white/40 mt-1 uppercase tracking-wider">Uncompressed Engine</p>
+                    </div>
+                    <img id="imageThumbnail" class="absolute inset-0 w-full h-full object-cover hidden opacity-40 group-hover:opacity-20 transition-opacity duration-300" />
+                    <input id="imageInput" type="file" class="hidden" accept="image/*" />
+                </label>
+
+                <!-- Rock-Solid Raw Pixel Filters -->
+                <div class="grid grid-cols-2 gap-3 mt-2">
+                    <!-- Negative Toggle -->
+                    <label class="toggle-label p-3.5 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors group">
+                        <span class="text-xs font-medium text-white/80 group-hover:text-white flex items-center gap-2 transition-colors">
+                            <i data-lucide="contrast" class="w-3.5 h-3.5"></i> Negative
+                        </span>
+                        <input type="checkbox" id="filterInvert" class="hidden">
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </label>
+
+                    <!-- B&W Toggle -->
+                    <label class="toggle-label p-3.5 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors group">
+                        <span class="text-xs font-medium text-white/80 group-hover:text-white flex items-center gap-2 transition-colors">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> Grayscale
+                        </span>
+                        <input type="checkbox" id="filterBW" class="hidden">
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- 2. Physical Canvas (Stagger 2) -->
+            <section class="space-y-4 pt-2 stagger-2">
+                <h2 class="text-[11px] font-bold text-white/50 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="maximize" class="w-4 h-4"></i> Real-World Canvas
+                </h2>
+                
+                <select id="paperPreset" class="w-full bg-black/40 border border-white/10 text-white rounded-xl focus:border-purple-500 focus:ring-1 focus:ring-purple-500 block p-3.5 outline-none transition-all shadow-inner text-sm cursor-pointer font-medium hover:bg-black/60">
+                    <optgroup label="ISO Standard Paper">
+                        <option value="21x29.7">A4 Paper (21 x 29.7 cm)</option>
+                        <option value="29.7x42">A3 Paper (29.7 x 42 cm)</option>
+                        <option value="14.8x21">A5 Paper (14.8 x 21 cm)</option>
+                    </optgroup>
+                    <optgroup label="US Standard">
+                        <option value="21.59x27.94">US Letter (8.5" x 11")</option>
+                    </optgroup>
+                    <optgroup label="Custom Control">
+                        <option value="custom">Custom Measurements (cm)</option>
+                    </optgroup>
+                </select>
+                
+                <!-- Smart Orient Toggle -->
+                <label class="toggle-label p-3.5 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors group">
+                    <div>
+                        <span class="text-sm font-medium text-white/90">Smart Orientation</span>
+                        <span class="text-[10px] text-white/40 block mt-0.5">Rotates paper to match image</span>
+                    </div>
+                    <input type="checkbox" id="autoOrient" checked class="hidden">
+                    <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                </label>
+
+                <!-- Custom Input -->
+                <div id="customDimContainer" class="hidden bg-black/40 p-4 rounded-xl border border-white/5 space-y-3 shadow-inner">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-medium text-white/50 w-12">Width</span>
+                        <input type="number" id="customW" value="20" step="0.1" class="flex-1 bg-white/5 border border-white/10 rounded-lg p-2.5 text-white outline-none focus:border-purple-500 text-center transition-colors font-mono-nums">
+                        <span class="text-xs text-white/40 font-medium">cm</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-medium text-white/50 w-12">Height</span>
+                        <input type="number" id="customH" value="25" step="0.1" class="flex-1 bg-white/5 border border-white/10 rounded-lg p-2.5 text-white outline-none focus:border-purple-500 text-center transition-colors font-mono-nums">
+                        <span class="text-xs text-white/40 font-medium">cm</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Grid Topology (Stagger 3) -->
+            <section class="space-y-4 pt-2 stagger-3">
+                <h2 class="text-[11px] font-bold text-white/50 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="grid" class="w-4 h-4"></i> Grid Topology
+                </h2>
+                
+                <div class="bg-black/20 p-5 rounded-xl border border-white/5 space-y-6 shadow-inner">
+                    <div class="flex justify-between items-end">
+                        <span class="text-sm font-medium text-white/90">Columns Across</span>
+                        <span id="colValue" class="text-2xl font-bold text-white font-mono-nums drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]">10</span>
+                    </div>
+                    <input type="range" id="columns" min="2" max="50" value="10" class="w-full">
+                </div>
+
+                <!-- Exact Crop Toggle -->
+                <label class="toggle-label p-3.5 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors group">
+                    <div>
+                        <span class="text-sm font-medium text-white/90">Exact Whole Squares</span>
+                        <span class="text-[10px] text-white/40 block mt-0.5">Truncates fractional bottom edges</span>
+                    </div>
+                    <input type="checkbox" id="cropExact" class="hidden">
+                    <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                </label>
+            </section>
+
+            <!-- 4. Overlays (Stagger 4) -->
+            <section class="space-y-4 pt-2 pb-8 stagger-4">
+                <h2 class="text-[11px] font-bold text-white/50 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="palette" class="w-4 h-4"></i> Visual Overlay
+                </h2>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-black/20 p-3 rounded-xl border border-white/5 space-y-2">
+                        <span class="text-xs font-medium text-white/50 block text-center">Line Ink</span>
+                        <input type="color" id="lineColor" value="#00e5ff">
+                    </div>
+                    <div class="bg-black/20 p-4 rounded-xl border border-white/5 space-y-4 flex flex-col justify-center">
+                        <div class="flex justify-between items-center w-full">
+                            <span class="text-xs font-medium text-white/50">Weight</span>
+                            <span id="thicknessValue" class="text-xs font-bold text-white font-mono-nums">2</span>
+                        </div>
+                        <input type="range" id="lineThickness" min="1" max="10" value="2">
+                    </div>
+                </div>
+
+                <div class="space-y-2 mt-2">
+                    <!-- Labels Toggle -->
+                    <label class="toggle-label p-3.5 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors group">
+                        <span class="text-sm font-medium text-white/80 group-hover:text-white transition-colors">Margin Labels (A, 1)</span>
+                        <input type="checkbox" id="showLabels" checked class="hidden">
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </label>
+                    
+                    <!-- Diagonals Toggle -->
+                    <label class="toggle-label p-3.5 rounded-xl border border-white/5 bg-black/20 hover:bg-white/5 transition-colors group">
+                        <span class="text-sm font-medium text-white/80 group-hover:text-white transition-colors">Diagonal Guides</span>
+                        <input type="checkbox" id="showDiagonals" class="hidden">
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </label>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+        
+        <!-- Action Bar -->
+        <div class="absolute top-0 right-0 p-6 z-30 flex justify-end pointer-events-none w-full">
+            <button id="downloadBtn" class="pointer-events-auto bg-white text-black hover:bg-gray-200 px-7 py-3 rounded-full font-bold flex items-center gap-2 shadow-[0_10px_30px_rgba(255,255,255,0.2)] disabled:opacity-0 transition-all duration-500 translate-y-[-20px] opacity-0 border border-white/50" disabled>
+                <i data-lucide="download" class="w-5 h-5"></i>
+                Export Canvas
+            </button>
+        </div>
+
+        <!-- Dashboard (Precision Ruler Guide) -->
+        <div id="rulerDashboard" class="absolute bottom-10 left-1/2 -translate-x-1/2 glass-panel rounded-3xl p-5 z-20 w-[440px] hidden opacity-0 scale-95 transition-all duration-700 ease-out border border-white/10">
+            <div class="flex items-center gap-5">
+                <div class="bg-black/40 p-4 rounded-2xl shrink-0 border border-white/5 shadow-inner relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-transparent"></div>
+                    <i data-lucide="ruler" class="w-8 h-8 text-purple-300 relative z-10"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-xs font-bold text-white/50 tracking-[0.2em] uppercase">Physical Guide</h3>
+                        <span id="dashPaper" class="text-[10px] font-bold bg-purple-600/30 text-purple-100 px-3 py-1 rounded-full border border-purple-500/40 backdrop-blur-sm">A4 Portrait</span>
+                    </div>
+                    <div class="flex items-baseline gap-2 mb-2">
+                        <span class="text-sm text-white/70 font-medium">Mark your paper every</span>
+                        <span id="dashCm" class="text-4xl font-black text-white tracking-tighter font-mono-nums drop-shadow-md">2.10</span>
+                        <span class="text-lg text-white/50 font-bold">cm</span>
+                        <span class="text-sm text-purple-400 font-bold ml-1 font-mono-nums">(<span id="dashMm">21</span> mm)</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-white/60 font-semibold bg-black/30 px-3 py-2 rounded-lg border border-white/5">
+                        <span id="dashCols">10 Columns</span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-white/20"></span>
+                        <span id="dashRows">14.1 Rows</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="flex-1 overflow-auto flex justify-center items-center p-6 lg:p-12 relative w-full h-full scroll-smooth">
+            
+            <!-- Beautiful Empty State -->
+            <div id="emptyState" class="flex flex-col items-center text-center max-w-lg z-10 transition-all duration-1000 ease-out">
+                <div class="w-32 h-32 mb-8 relative flex items-center justify-center">
+                    <div class="absolute inset-0 bg-purple-600/30 blur-[60px] rounded-full"></div>
+                    <div class="relative glass-panel w-24 h-24 rounded-3xl flex items-center justify-center rotate-3 border border-white/20 shadow-2xl">
+                        <i data-lucide="layers" class="w-10 h-10 text-white shadow-sm"></i>
+                    </div>
+                </div>
+                <h2 class="text-4xl font-extrabold text-white mb-4 tracking-tight drop-shadow-lg">Perfect Proportions</h2>
+                <p class="text-base text-white/60 leading-relaxed mb-8 max-w-[90%] font-medium">
+                    Upload art to mathematically map an un-distorted grid. Get precise physical measurements to perfectly replicate it on real-world paper.
+                </p>
+                <label for="imageInput" class="bg-white text-black px-10 py-4 rounded-full font-bold inline-flex items-center gap-3 cursor-pointer shadow-[0_10px_30px_rgba(255,255,255,0.2)] transition-transform hover:scale-105 active:scale-95">
+                    <i data-lucide="upload" class="w-5 h-5"></i>
+                    Load Reference Media
+                </label>
+            </div>
+
+            <!-- Cinematic Loader -->
+            <div id="loadingOverlay" class="absolute inset-0 bg-black/80 flex items-center justify-center hidden z-30 backdrop-blur-lg transition-opacity duration-300">
+                <div class="flex flex-col items-center">
+                    <div class="w-16 h-16 border-[4px] border-white/10 border-t-purple-500 rounded-full animate-spin mb-4 shadow-[0_0_20px_rgba(147,51,234,0.4)]"></div>
+                    <span class="text-sm font-bold text-white/70 tracking-[0.25em] uppercase">Rendering Matrix</span>
+                </div>
+            </div>
+
+            <!-- The Core Rendering Engine Canvas -->
+            <canvas id="gridCanvas" class="shadow-[0_30px_80px_rgba(0,0,0,0.95)] border border-white/10 rounded-md object-contain max-w-full max-h-[75vh] opacity-0 scale-95 hidden relative z-10"></canvas>
+            
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // Application State
+        const state = {
+            image: null,
+            fileName: 'grid-master-export.png',
+            paperMode: 'preset', 
+            paperW: 21,
+            paperH: 29.7,
+            paperName: 'A4',
+            autoOrient: true,
+            columns: 10,
+            cropExact: false,
+            lineColor: '#00e5ff', 
+            lineThickness: 2,
+            showLabels: true,
+            showDiagonals: false,
+            filterInvert: false,
+            filterBW: false
+        };
+
+        const DOM = {
+            imageInput: document.getElementById('imageInput'),
+            uploadPlaceholder: document.getElementById('uploadPlaceholder'),
+            imageThumbnail: document.getElementById('imageThumbnail'),
+            paperPreset: document.getElementById('paperPreset'),
+            autoOrient: document.getElementById('autoOrient'),
+            customDimContainer: document.getElementById('customDimContainer'),
+            customW: document.getElementById('customW'),
+            customH: document.getElementById('customH'),
+            columns: document.getElementById('columns'),
+            colValue: document.getElementById('colValue'),
+            cropExact: document.getElementById('cropExact'),
+            lineColor: document.getElementById('lineColor'),
+            lineThickness: document.getElementById('lineThickness'),
+            thicknessValue: document.getElementById('thicknessValue'),
+            showLabels: document.getElementById('showLabels'),
+            showDiagonals: document.getElementById('showDiagonals'),
+            filterInvert: document.getElementById('filterInvert'),
+            filterBW: document.getElementById('filterBW'),
+            canvas: document.getElementById('gridCanvas'),
+            emptyState: document.getElementById('emptyState'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            rulerDashboard: document.getElementById('rulerDashboard'),
+            dashPaper: document.getElementById('dashPaper'),
+            dashCm: document.getElementById('dashCm'),
+            dashMm: document.getElementById('dashMm'),
+            dashCols: document.getElementById('dashCols'),
+            dashRows: document.getElementById('dashRows')
+        };
+
+        // Context initialized for maximum read/write performance
+        const ctx = DOM.canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+
+        // --- Master Event Listeners ---
+        DOM.imageInput.addEventListener('change', handleImageUpload);
+        
+        DOM.paperPreset.addEventListener('change', (e) => {
+            const val = e.target.value;
+            DOM.customDimContainer.classList.add('hidden');
+            if (val === 'custom') {
+                state.paperMode = 'custom';
+                state.paperName = 'Custom';
+                DOM.customDimContainer.classList.remove('hidden');
+                updatePaperDimsFromCustom();
+            } else {
+                state.paperMode = 'preset';
+                const [w, h] = val.split('x').map(Number);
+                state.paperW = w;
+                state.paperH = h;
+                state.paperName = e.target.options[e.target.selectedIndex].text.split(' Paper')[0]; 
+                updateCanvas();
+            }
+        });
+
+        const updatePaperDimsFromCustom = () => {
+            if (state.paperMode === 'custom') {
+                state.paperW = parseFloat(DOM.customW.value) || 1;
+                state.paperH = parseFloat(DOM.customH.value) || 1;
+                updateCanvas();
+            }
+        };
+
+        DOM.customW.addEventListener('input', updatePaperDimsFromCustom);
+        DOM.customH.addEventListener('input', updatePaperDimsFromCustom);
+        
+        DOM.autoOrient.addEventListener('change', (e) => { state.autoOrient = e.target.checked; updateCanvas(); });
+        DOM.columns.addEventListener('input', (e) => { state.columns = parseInt(e.target.value); DOM.colValue.textContent = state.columns; updateCanvas(); });
+        DOM.lineThickness.addEventListener('input', (e) => { state.lineThickness = parseInt(e.target.value); DOM.thicknessValue.textContent = state.lineThickness; updateCanvas(); });
+        DOM.cropExact.addEventListener('change', (e) => { state.cropExact = e.target.checked; updateCanvas(); });
+        DOM.lineColor.addEventListener('input', (e) => { state.lineColor = e.target.value; updateCanvas(); });
+        DOM.showLabels.addEventListener('change', (e) => { state.showLabels = e.target.checked; updateCanvas(); });
+        DOM.showDiagonals.addEventListener('change', (e) => { state.showDiagonals = e.target.checked; updateCanvas(); });
+        
+        // Triggers for Raw Pixel Engine
+        DOM.filterInvert.addEventListener('change', (e) => { state.filterInvert = e.target.checked; updateCanvas(); });
+        DOM.filterBW.addEventListener('change', (e) => { state.filterBW = e.target.checked; updateCanvas(); });
+        
+        DOM.downloadBtn.addEventListener('click', downloadCanvas);
+
+        // --- Core Engine Logic ---
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            DOM.loadingOverlay.classList.remove('hidden');
+            state.fileName = file.name.replace(/\.[^/.]+$/, "") + "-grid-master.png";
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.image = img;
+                    
+                    // Cinematic Entrance
+                    DOM.emptyState.style.transform = 'translateY(30px) scale(0.95)';
+                    DOM.emptyState.style.opacity = '0';
+                    setTimeout(() => DOM.emptyState.style.display = 'none', 400);
+                    
+                    DOM.canvas.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        updateCanvas(); // Force render before revealing
+                        DOM.loadingOverlay.classList.add('hidden');
+                        
+                        // Reveal Engine
+                        DOM.canvas.classList.remove('opacity-0', 'scale-95');
+                        DOM.canvas.classList.add('opacity-100', 'scale-100');
+                        
+                        DOM.rulerDashboard.classList.remove('hidden');
+                        setTimeout(() => {
+                            DOM.rulerDashboard.classList.remove('opacity-0', 'scale-95');
+                            DOM.rulerDashboard.classList.add('opacity-100', 'scale-100');
+                        }, 50);
+
+                        DOM.downloadBtn.disabled = false;
+                        DOM.downloadBtn.classList.remove('opacity-0', 'translate-y-[-20px]');
+                        DOM.downloadBtn.classList.add('opacity-100', 'translate-y-0');
+                    }, 100); 
+                    
+                    DOM.uploadPlaceholder.classList.add('hidden');
+                    DOM.imageThumbnail.src = event.target.result;
+                    DOM.imageThumbnail.classList.remove('hidden');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateCanvas() {
+            if (!state.image) return;
+
+            // 1. Blueprint Math & Smart Orientation
+            let actualPaperW = state.paperW;
+            let actualPaperH = state.paperH;
+            let currentPaperName = state.paperName;
+
+            if (state.autoOrient) {
+                const imgIsLandscape = state.image.width > state.image.height;
+                const paperIsLandscape = actualPaperW > actualPaperH;
+                if (imgIsLandscape !== paperIsLandscape) {
+                    actualPaperW = state.paperH;
+                    actualPaperH = state.paperW;
+                    currentPaperName += imgIsLandscape ? ' (Landscape)' : ' (Portrait)';
+                } else {
+                    currentPaperName += paperIsLandscape ? ' (Landscape)' : ' (Portrait)';
+                }
+            } else {
+                 const paperIsLandscape = actualPaperW > actualPaperH;
+                 currentPaperName += paperIsLandscape ? ' (Landscape)' : ' (Portrait)';
+            }
+
+            // Exact Physical Metrics
+            const physicalCellCm = actualPaperW / state.columns;
+            const physicalCellMm = physicalCellCm * 10;
+            const physicalRows = actualPaperH / physicalCellCm;
+
+            // Image Mapping Metrics
+            const targetRatio = actualPaperW / actualPaperH;
+            let sourceW = state.image.width;
+            let sourceH = state.image.height;
+            let sourceX = 0;
+            let sourceY = 0;
+            const imgRatio = state.image.width / state.image.height;
+            
+            if (Math.abs(imgRatio - targetRatio) > 0.001) { 
+                if (imgRatio > targetRatio) {
+                    sourceW = state.image.height * targetRatio;
+                    sourceX = (state.image.width - sourceW) / 2;
+                } else {
+                    sourceH = state.image.width / targetRatio;
+                    sourceY = (state.image.height - sourceH) / 2;
+                }
+            }
+
+            // Rendering Limits (Maintaining HD)
+            let renderWidth = sourceW;
+            let cellPx = renderWidth / state.columns;
+            let renderHeight = sourceH;
+            let totalRows = physicalRows;
+
+            // Truncation Logic
+            if (state.cropExact) {
+                const exactRows = Math.floor(physicalRows);
+                const exactHeightPx = exactRows * cellPx;
+                sourceY += (sourceH - exactHeightPx) / 2;
+                sourceH = exactHeightPx;
+                renderHeight = exactHeightPx;
+                totalRows = exactRows;
+            }
+
+            // Dynamic Styling Scaling for HD Canvas Output
+            const scaleFactor = Math.max(1, renderWidth / 900);
+            const scaledMargin = state.showLabels ? Math.max(70, Math.floor(65 * scaleFactor)) : 0;
+            const scaledLineThickness = Math.max(1, Math.floor(state.lineThickness * scaleFactor * 0.7));
+
+            // Push Live Metrics to UI
+            DOM.dashPaper.textContent = currentPaperName;
+            DOM.dashCm.textContent = physicalCellCm.toFixed(2);
+            DOM.dashMm.textContent = Math.round(physicalCellMm);
+            DOM.dashCols.textContent = `${state.columns} Columns`;
+            DOM.dashRows.textContent = `${state.cropExact ? Math.floor(totalRows) : totalRows.toFixed(1)} Rows`;
+
+            // Canvas Injection
+            DOM.canvas.width = renderWidth + (scaledMargin * 2);
+            DOM.canvas.height = renderHeight + (scaledMargin * 2);
+
+            // Foundation
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, DOM.canvas.width, DOM.canvas.height);
+
+            ctx.drawImage(
+                state.image, 
+                sourceX, sourceY, sourceW, sourceH, 
+                scaledMargin, scaledMargin, renderWidth, renderHeight 
+            );
+
+            // --- RAW PIXEL MANIPULATION ENGINE ---
+            // Bulletproof: Modifies array data directly. Bypasses all browser CSS/Filter bugs.
+            if (state.filterBW || state.filterInvert) {
+                const imgData = ctx.getImageData(scaledMargin, scaledMargin, renderWidth, renderHeight);
+                const data = imgData.data;
+                const len = data.length;
+                
+                for (let i = 0; i < len; i += 4) {
+                    let r = data[i];
+                    let g = data[i + 1];
+                    let b = data[i + 2];
+
+                    if (state.filterBW) {
+                        // Luminosity algorithm for accurate Grayscale
+                        const gray = (r * 0.299) + (g * 0.587) + (b * 0.114);
+                        r = gray; g = gray; b = gray;
+                    }
+
+                    if (state.filterInvert) {
+                        r = 255 - r;
+                        g = 255 - g;
+                        b = 255 - b;
+                    }
+
+                    data[i] = r;
+                    data[i + 1] = g;
+                    data[i + 2] = b;
+                }
+                ctx.putImageData(imgData, scaledMargin, scaledMargin);
+            }
+
+            // Grid Architecture Rendering
+            ctx.strokeStyle = state.lineColor;
+            ctx.lineWidth = scaledLineThickness;
+            const offset = (scaledLineThickness % 2 === 0) ? 0 : 0.5;
+
+            ctx.beginPath();
+            
+            for (let i = 0; i <= state.columns; i++) {
+                const x = scaledMargin + (i * cellPx) + offset;
+                if (x > scaledMargin + renderWidth + 1) break; 
+                ctx.moveTo(x, scaledMargin);
+                ctx.lineTo(x, scaledMargin + renderHeight);
+            }
+
+            for (let i = 0; i <= Math.ceil(totalRows); i++) {
+                const y = scaledMargin + (i * cellPx) + offset;
+                if (y > scaledMargin + renderHeight + 1) break;
+                ctx.moveTo(scaledMargin, y);
+                ctx.lineTo(scaledMargin + renderWidth, y);
+            }
+            ctx.stroke();
+
+            // Diagonal Overlay
+            if (state.showDiagonals) {
+                ctx.beginPath();
+                ctx.strokeStyle = hexToRgba(state.lineColor, 0.4); 
+                ctx.lineWidth = Math.max(1, Math.floor(scaledLineThickness * 0.5));
+                
+                const exactCols = state.columns;
+                const exactRowsCeil = Math.ceil(totalRows);
+
+                for(let r=0; r < exactRowsCeil; r++) {
+                    for(let c=0; c < exactCols; c++) {
+                        const startX = scaledMargin + (c * cellPx);
+                        const startY = scaledMargin + (r * cellPx);
+                        
+                        let endY = startY + cellPx;
+                        if (endY > scaledMargin + renderHeight + 1) continue; 
+
+                        ctx.moveTo(startX, startY);
+                        ctx.lineTo(startX + cellPx, startY + cellPx);
+                        ctx.moveTo(startX + cellPx, startY);
+                        ctx.lineTo(startX, startY + cellPx);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            // Margin Coordinate Rendering
+            if (state.showLabels) {
+                ctx.fillStyle = '#050505'; 
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                const fontSize = Math.max(15, Math.floor(scaledMargin * 0.42));
+                ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+
+                for (let i = 0; i < state.columns; i++) {
+                    const textX = scaledMargin + (i * cellPx) + (cellPx / 2);
+                    ctx.fillText((i + 1).toString(), textX, scaledMargin / 2);
+                    ctx.fillText((i + 1).toString(), textX, scaledMargin + renderHeight + (scaledMargin / 2));
+                }
+
+                const exactRowsCeil = Math.ceil(totalRows);
+                for (let i = 0; i < exactRowsCeil; i++) {
+                    const textY = scaledMargin + (i * cellPx) + (cellPx / 2);
+                    // Prevent label clash on tiny fractional row
+                    if (i === exactRowsCeil - 1 && !state.cropExact) {
+                        const remainder = totalRows % 1;
+                        if (remainder > 0 && remainder < 0.35) continue;
+                    }
+                    const label = getColumnLetter(i);
+                    ctx.fillText(label, scaledMargin / 2, textY);
+                    ctx.fillText(label, scaledMargin + renderWidth + (scaledMargin / 2), textY);
+                }
+            }
+        }
+
+        // Helpers
+        function getColumnLetter(index) {
+            let letter = '';
+            let temp = index;
+            while (temp >= 0) {
+                letter = String.fromCharCode(65 + (temp % 26)) + letter;
+                temp = Math.floor(temp / 26) - 1;
+            }
+            return letter;
+        }
+
+        function hexToRgba(hex, alpha) {
+            let r = parseInt(hex.slice(1, 3), 16),
+                g = parseInt(hex.slice(3, 5), 16),
+                b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        // Uncompressed HD Export Trigger
+        function downloadCanvas() {
+            if (!state.image) return;
+            const dataUrl = DOM.canvas.toDataURL('image/png', 1.0);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = state.fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
+
+
+
